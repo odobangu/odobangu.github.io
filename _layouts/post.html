@@ -6,9 +6,5 @@ layout: default
   <h1 class="title">{{ page.title }}</h1>
   <div class="meta">{{ page.date | date: "%Y.%m.%d" }}</div>
 
-  {% if page.summary %}
-  <div class="summary-box"><strong>한줄 요약 —</strong> {{ page.summary }}</div>
-  {% endif %}
-
   {{ content }}
 </article>
