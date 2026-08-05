@@ -1,0 +1,37 @@
+title: 쟁점브리핑
+description: "정책 변화, 생활정보, 찬반이 갈리는 이슈, 실용 가이드까지 매일 정리해서 전하는 블로그"
+lang: ko_KR
+timezone: Asia/Seoul
+
+url: "https://odobangu.github.io"
+baseurl: ""
+
+remote_theme: null
+markdown: kramdown
+permalink: /:year/:month/:day/:title/
+
+plugins:
+  - jekyll-feed
+  - jekyll-seo-tag
+  - jekyll-sitemap
+  - jekyll-paginate
+
+paginate: 10
+paginate_path: "/page:num/"
+
+defaults:
+  - scope:
+      path: ""
+      type: "posts"
+    values:
+      layout: "post"
+  - scope:
+      path: ""
+      type: "pages"
+    values:
+      layout: "page"
+
+exclude:
+  - README.md
+  - Gemfile
+  - Gemfile.lock

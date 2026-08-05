@@ -1,0 +1,139 @@
+/* ============================================================
+   쟁점브리핑 — 다크 뉴스레터형 디자인 토큰
+   ============================================================ */
+
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #191b1f;
+  --bg-raised: #20242b;
+  --bg-card: #1e2126;
+  --line: #2a2d33;
+  --text: #f2f2f2;
+  --text-soft: #c7c9cd;
+  --text-muted: #6b6f76;
+
+  --for: #5B9BFF;
+  --for-tint: #1c2938;
+  --against: #FF8A5B;
+  --against-tint: #332319;
+
+  --mono: "IBM Plex Mono", monospace;
+  --sans: "Pretendard", -apple-system, "Malgun Gothic", sans-serif;
+
+  --radius: 8px;
+  --max-w: 720px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16.5px;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--for); text-decoration: none; }
+a:hover, a:focus-visible { text-decoration: underline; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--for); outline-offset: 2px; }
+
+.wrap { max-width: var(--max-w); margin: 0 auto; padding: 0 20px; }
+
+/* ---------- 헤더 ---------- */
+.site-header { padding: 30px 0 18px; }
+.site-header .wrap { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.brand { font-weight: 900; font-size: 21px; color: var(--text); letter-spacing: -0.01em; }
+.tagline { font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
+.header-rule { border: none; border-top: 1px solid var(--line); margin: 0; }
+
+.site-nav { display: flex; gap: 14px; font-family: var(--mono); font-size: 11.5px; padding-bottom: 14px; flex-wrap: wrap; }
+.site-nav a { color: var(--text-muted); }
+.site-nav a:hover, .site-nav a:focus-visible { color: var(--text); }
+
+/* ---------- 목록 (issue 카드) ---------- */
+main.wrap { padding-top: 24px; padding-bottom: 60px; }
+
+.post-card { border-top: 1px solid var(--line); padding: 22px 0; }
+.post-card:first-child { border-top: none; padding-top: 0; }
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--for);
+  letter-spacing: 0.03em;
+}
+
+.post-card h2 { font-weight: 800; font-size: 18px; color: var(--text); line-height: 1.4; margin: 8px 0 12px; }
+.post-card h2 a { color: var(--text); }
+.card-summary { font-size: 13.5px; color: var(--text-soft); margin: 0 0 4px; }
+
+.stance-row { display: flex; gap: 10px; margin-top: 10px; }
+.stance-box { flex: 1; background: var(--bg-raised); border-radius: var(--radius); padding: 10px 12px; }
+.stance-box .label { font-family: var(--mono); font-size: 10.5px; font-weight: 600; margin-bottom: 4px; }
+.stance-box.for .label { color: var(--for); }
+.stance-box.against .label { color: var(--against); }
+.stance-box p { font-size: 12.5px; color: var(--text-soft); line-height: 1.5; margin: 0; }
+
+/* ---------- 포스트 본문 ---------- */
+article.post h1.title { font-weight: 900; font-size: 28px; line-height: 1.4; color: var(--text); margin: 6px 0 8px; }
+.post .meta { font-family: var(--mono); font-size: 11px; color: var(--text-muted); margin-bottom: 22px; }
+
+.summary-box {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin: 0 0 30px;
+  font-size: 14.5px;
+  color: var(--text-soft);
+}
+.summary-box strong { color: var(--text); }
+
+.side-block { border-radius: var(--radius); padding: 14px 16px; margin: 22px 0; background: var(--bg-card); }
+.side-block .side-label {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  padding: 3px 9px;
+  border-radius: 5px;
+  margin-bottom: 10px;
+}
+.side-block.a .side-label { background: var(--for-tint); color: var(--for); }
+.side-block.b .side-label { background: var(--against-tint); color: var(--against); }
+
+article.post h2 { font-weight: 700; font-size: 19px; color: var(--text); margin: 34px 0 12px; }
+article.post h3 { font-weight: 700; font-size: 16.5px; color: var(--text); margin: 26px 0 10px; }
+article.post p { margin: 0 0 18px; color: var(--text-soft); }
+article.post ul, article.post ol { margin: 0 0 18px; padding-left: 20px; color: var(--text-soft); }
+article.post li { margin-bottom: 6px; }
+article.post code { background: var(--bg-card); padding: 2px 6px; border-radius: 4px; font-family: var(--mono); font-size: 13.5px; }
+article.post pre { background: var(--bg-card); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; }
+article.post pre code { background: none; padding: 0; }
+
+article.post table { width: 100%; border-collapse: collapse; margin: 0 0 24px; font-size: 13.5px; }
+article.post th, article.post td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; color: var(--text-soft); }
+article.post th { color: var(--text); font-family: var(--mono); font-weight: 600; background: var(--bg-raised); }
+
+/* 소개/정책 페이지 (page.html) */
+.page article.post h1.title { margin-bottom: 20px; }
+
+/* ---------- 푸터 ---------- */
+.site-footer { border-top: 1px solid var(--line); padding: 22px 0 40px; font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
+.site-footer a { color: var(--text-muted); }
+
+@media (max-width: 600px) {
+  body { font-size: 16px; }
+  article.post h1.title { font-size: 23px; }
+  .post-card h2 { font-size: 16.5px; }
+  .stance-row { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

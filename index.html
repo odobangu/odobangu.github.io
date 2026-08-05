@@ -1,0 +1,25 @@
+---
+layout: default
+title: 홈
+---
+{% for post in paginator.posts %}
+<div class="post-card">
+  <div class="eyebrow">{{ post.category | default: "정보" }} · {{ post.date | date: "%Y.%m.%d" }}</div>
+  <h2><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h2>
+  {% if post.summary %}<p class="card-summary">{{ post.summary }}</p>{% endif %}
+  {% if post.for and post.against %}
+  <div class="stance-row">
+    <div class="stance-box for"><div class="label">FOR</div><p>{{ post.for }}</p></div>
+    <div class="stance-box against"><div class="label">AGAINST</div><p>{{ post.against }}</p></div>
+  </div>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% if paginator.total_pages > 1 %}
+<nav class="pager" style="margin-top:26px; font-family: var(--mono); font-size:12.5px;">
+  {% if paginator.previous_page %}<a href="{{ paginator.previous_page_path | relative_url }}">← 이전</a>{% endif %}
+  &nbsp;&nbsp;{{ paginator.page }} / {{ paginator.total_pages }}&nbsp;&nbsp;
+  {% if paginator.next_page %}<a href="{{ paginator.next_page_path | relative_url }}">다음 →</a>{% endif %}
+</nav>
+{% endif %}
