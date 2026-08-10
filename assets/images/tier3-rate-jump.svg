@@ -1,0 +1,33 @@
+<svg viewBox="0 0 640 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t2 d2">
+  <title id="t2">3단계 누진구간 진입 시 요금 증가율</title>
+  <desc id="d2">450kWh를 넘어 3단계 구간에 진입하면 기본요금은 1,600원에서 7,300원으로 약 356% 오르고, kWh당 단가는 214.6원에서 307.3원으로 약 43% 오른다.</desc>
+  <rect x="0" y="0" width="640" height="320" rx="12" fill="#1e2126"/>
+
+  <text x="24" y="34" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="14" font-weight="700" fill="#f2f2f2">450kWh 넘으면 3단계, 요금이 이만큼 뜁니다</text>
+  <text x="24" y="54" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="11.5" fill="#6b6f76">2·3단계 경계(450kWh) 기준 증가율</text>
+
+  <!-- gridlines -->
+  <g stroke="#2a2d33" stroke-width="1">
+    <line x1="60" y1="90" x2="600" y2="90"/>
+    <line x1="60" y1="150" x2="600" y2="150"/>
+    <line x1="60" y1="210" x2="600" y2="210"/>
+  </g>
+  <line x1="60" y1="270" x2="600" y2="270" stroke="#3a3d43" stroke-width="1.5"/>
+
+  <text x="50" y="94" text-anchor="end" font-family="Consolas,monospace" font-size="10" fill="#6b6f76">+400%</text>
+  <text x="50" y="154" text-anchor="end" font-family="Consolas,monospace" font-size="10" fill="#6b6f76">+267%</text>
+  <text x="50" y="214" text-anchor="end" font-family="Consolas,monospace" font-size="10" fill="#6b6f76">+133%</text>
+  <text x="50" y="274" text-anchor="end" font-family="Consolas,monospace" font-size="10" fill="#6b6f76">0%</text>
+
+  <!-- 기본요금 bar: +356% -->
+  <rect x="150" y="86" width="110" height="184" rx="4" fill="#FF8A5B"/>
+  <text x="205" y="72" text-anchor="middle" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="15" font-weight="700" fill="#f2f2f2">+356%</text>
+  <text x="205" y="296" text-anchor="middle" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="12" fill="#c7c9cd">기본요금</text>
+  <text x="205" y="312" text-anchor="middle" font-family="Consolas,monospace" font-size="10" fill="#6b6f76">1,600원 → 7,300원</text>
+
+  <!-- 단가 bar: +43% -->
+  <rect x="380" y="245" width="110" height="25" rx="4" fill="#FF8A5B" opacity="0.75"/>
+  <text x="435" y="233" text-anchor="middle" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="15" font-weight="700" fill="#f2f2f2">+43%</text>
+  <text x="435" y="296" text-anchor="middle" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="12" fill="#c7c9cd">kWh당 단가</text>
+  <text x="435" y="312" text-anchor="middle" font-family="Consolas,monospace" font-size="10" fill="#6b6f76">214.6원 → 307.3원</text>
+</svg>

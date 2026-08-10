@@ -1,7 +1,10 @@
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="{{ '/' | relative_url }}" style="color:inherit;">{{ site.title }}</a>
-    <span class="tagline">{{ site.time | date: "%Y.%m.%d" }} · ISSUE &amp; INFO</span>
+    <a class="brand" href="{{ '/' | relative_url }}" style="color:inherit;">
+      <span class="brand-big">{{ site.title }}</span>
+      <span class="brand-sub">쓸데없지만 얘기할 기회를 주세요</span>
+    </a>
+    <span class="tagline">{{ site.time | date: "%Y.%m.%d" }}</span>
   </div>
   <div class="wrap">
     <nav class="site-nav">

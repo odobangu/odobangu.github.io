@@ -1,0 +1,36 @@
+<svg viewBox="0 0 640 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t1 d1">
+  <title id="t1">인버터형과 정속형 에어컨의 전력 사용 패턴 비교</title>
+  <desc id="d1">인버터형은 처음 냉방 시 잠깐 높다가 이후 낮고 일정하게 유지되는 반면, 정속형은 최대 출력과 정지를 반복하는 사각파 형태로 전력을 사용한다.</desc>
+  <rect x="0" y="0" width="640" height="340" rx="12" fill="#1e2126"/>
+
+  <text x="24" y="34" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="14" font-weight="700" fill="#f2f2f2">전력 사용 패턴 — 인버터형 vs 정속형</text>
+  <text x="24" y="54" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="11.5" fill="#6b6f76">외출 후 재가동 시 전력 소모량 비교 (개념도)</text>
+
+  <!-- grid -->
+  <g stroke="#2a2d33" stroke-width="1">
+    <line x1="60" y1="90" x2="600" y2="90"/>
+    <line x1="60" y1="150" x2="600" y2="150"/>
+    <line x1="60" y1="210" x2="600" y2="210"/>
+    <line x1="60" y1="270" x2="600" y2="270"/>
+  </g>
+  <line x1="60" y1="270" x2="600" y2="270" stroke="#3a3d43" stroke-width="1.5"/>
+
+  <text x="50" y="94" text-anchor="end" font-family="Consolas,monospace" font-size="10" fill="#6b6f76">높음</text>
+  <text x="50" y="274" text-anchor="end" font-family="Consolas,monospace" font-size="10" fill="#6b6f76">낮음</text>
+  <text x="330" y="300" text-anchor="middle" font-family="Consolas,monospace" font-size="10.5" fill="#6b6f76">시간 →  (외출 후 귀가 시점 기준)</text>
+
+  <!-- 정속형: square wave -->
+  <path d="M 60 110 L 130 110 L 130 260 L 200 260 L 200 110 L 270 110 L 270 260 L 340 260 L 340 110 L 410 110 L 410 260 L 480 260 L 480 110 L 550 110 L 550 260 L 600 260"
+        fill="none" stroke="#FF8A5B" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- 인버터형: quick rise then low steady hum -->
+  <path d="M 60 250 L 90 100 L 140 100 L 160 250 L 200 258 L 260 254 L 320 258 L 380 254 L 440 258 L 500 254 L 560 258 L 600 255"
+        fill="none" stroke="#5B9BFF" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- direct labels -->
+  <text x="605" y="259" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="12" font-weight="600" fill="#5B9BFF">인버터형</text>
+  <text x="605" y="230" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="12" font-weight="600" fill="#FF8A5B">정속형</text>
+
+  <text x="90" y="90" text-anchor="middle" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="10.5" fill="#c7c9cd">첫 냉방 시 잠깐 상승</text>
+  <text x="330" y="285" text-anchor="middle" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="10.5" fill="#c7c9cd">이후 낮고 일정하게 유지 (인버터형)</text>
+</svg>

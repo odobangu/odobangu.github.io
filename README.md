@@ -1,4 +1,4 @@
-# odobangu.github.io — 쟁점브리핑
+# odobangu.github.io — 쓸얘기
 
 정책 변화, 생활정보, 찬반이 갈리는 이슈, 실용 가이드를 매일 정리해서 올리는 블로그. Jekyll + GitHub Pages (별도 빌드 설정 없이 push만 하면 자동 배포).
 
