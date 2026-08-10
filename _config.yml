@@ -6,6 +6,8 @@ timezone: Asia/Seoul
 url: "https://odobangu.github.io"
 baseurl: ""
 
+google_analytics: "G-18TS9R55N8"
+
 remote_theme: null
 markdown: kramdown
 permalink: /:year/:month/:day/:title/

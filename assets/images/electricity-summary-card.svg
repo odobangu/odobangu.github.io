@@ -1,0 +1,39 @@
+<svg viewBox="0 0 700 780" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t4 d4">
+  <title id="t4">여름철 전기요금 절약 핵심 요약 카드</title>
+  <desc id="d4">인버터 에어컨은 계속 켜두고, 정속형은 껐다 켜는 것이 유리하다. 여름철 누진구간은 450kWh가 마지노선이며, 에너지캐시백은 1퍼센트만 절감해도 신청 가능하다.</desc>
+  <rect x="0" y="0" width="700" height="780" fill="#191b1f"/>
+  <rect x="20" y="20" width="660" height="740" rx="16" fill="#1e2126" stroke="#2a2d33"/>
+
+  <text x="60" y="90" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="13" font-weight="700" fill="#5B9BFF" letter-spacing="2">SUMMER ELECTRICITY</text>
+  <text x="60" y="140" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="30" font-weight="900" fill="#f2f2f2">전기요금 절약,</text>
+  <text x="60" y="182" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="30" font-weight="900" fill="#f2f2f2">이것만 기억하세요</text>
+
+  <line x1="60" y1="215" x2="640" y2="215" stroke="#2a2d33"/>
+
+  <!-- 인버터 -->
+  <rect x="60" y="245" width="280" height="130" rx="10" fill="#1c2938"/>
+  <text x="82" y="278" font-family="Consolas,monospace" font-size="10.5" font-weight="700" fill="#5B9BFF">인버터형</text>
+  <text x="82" y="310" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="17" font-weight="800" fill="#f2f2f2">계속 켜두세요</text>
+  <text x="82" y="336" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="12" fill="#c7c9cd">희망 온도 고정 후</text>
+  <text x="82" y="356" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="12" fill="#c7c9cd">연속 운전이 절약 (한전 공식 입장)</text>
+
+  <!-- 정속형 -->
+  <rect x="360" y="245" width="280" height="130" rx="10" fill="#332319"/>
+  <text x="382" y="278" font-family="Consolas,monospace" font-size="10.5" font-weight="700" fill="#FF8A5B">정속형 (2011년 이전)</text>
+  <text x="382" y="310" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="17" font-weight="800" fill="#f2f2f2">껐다 켜세요</text>
+  <text x="382" y="336" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="12" fill="#c7c9cd">희망 온도 도달하면 끄고</text>
+  <text x="382" y="356" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="12" fill="#c7c9cd">더워지면 다시 켜는 게 유리</text>
+
+  <!-- 450kwh -->
+  <rect x="60" y="395" width="580" height="120" rx="10" fill="#20242b"/>
+  <text x="88" y="435" font-family="Consolas,monospace" font-size="11" fill="#6b6f76">여름철(7~8월) 누진구간 마지노선</text>
+  <text x="88" y="480" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="30" font-weight="900" fill="#f2f2f2">월 450kWh</text>
+
+  <!-- cashback -->
+  <rect x="60" y="535" width="580" height="120" rx="10" fill="#20242b"/>
+  <text x="88" y="575" font-family="Consolas,monospace" font-size="11" fill="#6b6f76">에너지캐시백 신청 조건 (2026 하반기)</text>
+  <text x="88" y="618" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="24" font-weight="800" fill="#f2f2f2">1%만 절감해도 자동 차감</text>
+
+  <line x1="60" y1="685" x2="640" y2="685" stroke="#2a2d33"/>
+  <text x="60" y="720" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="12.5" fill="#c7c9cd">필터 2주마다 청소 · 커튼으로 직사광선 차단 · 선풍기 병행</text>
+</svg>

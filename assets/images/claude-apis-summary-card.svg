@@ -1,0 +1,35 @@
+<svg viewBox="0 0 700 820" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t5 d5">
+  <title id="t5">클로드에 날개를 달아주는 API 핵심 요약 카드</title>
+  <desc id="d5">검색은 Claude 내장 웹 검색 또는 Tavily, 서비스 연결은 MCP, 이미지는 Pexels, 데이터 저장은 Supabase 또는 Firebase를 사용한다.</desc>
+  <rect x="0" y="0" width="700" height="820" fill="#191b1f"/>
+  <rect x="20" y="20" width="660" height="780" rx="16" fill="#1e2126" stroke="#2a2d33"/>
+
+  <text x="60" y="88" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="13" font-weight="700" fill="#5B9BFF" letter-spacing="2">CLAUDE + API</text>
+  <text x="60" y="136" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="28" font-weight="900" fill="#f2f2f2">클로드에 날개 달기</text>
+
+  <line x1="60" y1="165" x2="640" y2="165" stroke="#2a2d33"/>
+
+  <!-- row 1 -->
+  <rect x="60" y="195" width="580" height="95" rx="10" fill="#20242b"/>
+  <text x="88" y="228" font-family="Consolas,monospace" font-size="11" fill="#5B9BFF">검색 · 최신 정보</text>
+  <text x="88" y="260" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="19" font-weight="800" fill="#f2f2f2">내장 웹검색 / Tavily (월 1,000크레딧 무료)</text>
+
+  <!-- row 2 -->
+  <rect x="60" y="305" width="580" height="95" rx="10" fill="#20242b"/>
+  <text x="88" y="338" font-family="Consolas,monospace" font-size="11" fill="#5B9BFF">서비스 연결</text>
+  <text x="88" y="370" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="19" font-weight="800" fill="#f2f2f2">MCP — 서버 1만 개 · 월 다운로드 9,700만 건</text>
+
+  <!-- row 3 -->
+  <rect x="60" y="415" width="580" height="95" rx="10" fill="#20242b"/>
+  <text x="88" y="448" font-family="Consolas,monospace" font-size="11" fill="#5B9BFF">이미지</text>
+  <text x="88" y="480" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="19" font-weight="800" fill="#f2f2f2">Pexels API (무료, 시간당 200회)</text>
+
+  <!-- row 4 -->
+  <rect x="60" y="525" width="580" height="95" rx="10" fill="#20242b"/>
+  <text x="88" y="558" font-family="Consolas,monospace" font-size="11" fill="#5B9BFF">데이터 저장</text>
+  <text x="88" y="590" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="19" font-weight="800" fill="#f2f2f2">Supabase(관계형) / Firebase(NoSQL)</text>
+
+  <line x1="60" y1="655" x2="640" y2="655" stroke="#2a2d33"/>
+  <text x="60" y="695" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="13.5" fill="#c7c9cd">클로드가 못 하는 걸 API가 채워줍니다</text>
+  <text x="60" y="722" font-family="-apple-system,'Malgun Gothic',sans-serif" font-size="13.5" fill="#c7c9cd">필요한 작업 하나씩 골라서 붙이면 됩니다</text>
+</svg>
