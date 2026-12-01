@@ -1,30 +1,30 @@
 {
 // ===== 서버 설정 =====
-// anon 키는 공개용 키입니다. 정답과 OpenAI 키는 서버(Edge Function)에만 있습니다.
+// anon 키는 공개용 키입니다. 정답과 AI 키는 서버(Edge Function)에만 있습니다.
 const API = "https://jewiralxeamuitlyrpfw.supabase.co/functions/v1/turtle-soup";
 const ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impld2lyYWx4ZWFtdWl0bHlycGZ3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIyNDM0NzQsImV4cCI6MjEwNzgxOTQ3NH0.zT_co7BMMh3Q1iDrWAU8YjtH7bbhFfWYHUpFhKhHFmA";
 
-const LABEL = {YES:"네, 그렇습니다.",NO:"아니오, 그렇지 않습니다.",MAYBE:"그럴 수도 있습니다.",IRRELEVANT:"중요하지 않습니다.",INVALID:"예/아니오로 답할 수 있는 질문으로 물어봐 주세요."};
+const LABEL = {YES:"네, 그렇습니다.", NO:"아니오, 그렇지 않습니다.", MAYBE:"아니오, 그렇지 않습니다.", IRRELEVANT:"중요하지 않습니다.", INVALID:"예/아니오로 답할 수 있는 질문으로 물어봐 주세요."};
 const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = {
   get(k, d){ try{ const v = JSON.parse(localStorage.getItem(k)); return v ?? d }catch(e){ return d } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)) }catch(e){} }
 };
 
-// 기기 ID: 처음 실행할 때 한 번 만들어 저장합니다.
+// 기기 ID: 처음 실행할 때 한 번 만들어 저장
+const newId = () => crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
 let device = store.get("ts_device", null);
-if (!device) { device = (crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16))); store.set("ts_device", device); }
+if (!device) { device = newId(); store.set("ts_device", device) }
 
-// 로컬 상태: 현재 문제, 문제별 힌트 열람 수/힌트 내용/별/진실
-let L = store.get("ts_local", {cur:0, seenRules:false, p:{}});
+// 로컬 상태: 지금 보는 문제, 안내 확인 여부, 문제별 힌트·별·진실
+let L = store.get("ts_local2", {curId:null, seenRules:false, seenCoach:false, p:{}});
 const local = id => (L.p[id] ||= {hints:0, hintText:[], stars:0, truth:""});
-const saveL = () => store.set("ts_local", L);
+const saveL = () => store.set("ts_local2", L);
 
 let PUZ = store.get("ts_puzzles", []);   // 마지막으로 받은 문제 목록(오프라인 표시용)
-let PROG = {};                            // 서버 진행 상황
-let LIMIT = {MAX_Q:20, MAX_TRY:3};
-let LOG = [];                             // 현재 문제의 문답 기록
-let busy = false, booted = false;
+let PROG = {}, LIMIT = {MAX_Q:20, MAX_TRY:3}, LOG = [];
+let busy = false, cur = null;              // cur = 지금 문제 객체
 
 async function call(action, extra = {}) {
   let res;
@@ -37,39 +37,67 @@ async function call(action, extra = {}) {
   return data;
 }
 
-const P = () => PUZ[L.cur];
-const prog = () => PROG[P().id] || {used:0, tries:0, solved:false, revealed:false};
-const done = () => prog().solved || prog().revealed;
+const progOf = id => PROG[id] || {used:0, tries:0, solved:false, revealed:false};
+const done = () => cur && (progOf(cur.id).solved || progOf(cur.id).revealed);
 const starsFor = (used, hints) => used <= 10 && hints === 0 ? 3 : used <= 16 && hints <= 1 ? 2 : 1;
+// 그림: 생성 이미지가 있으면 사진, 없으면 기본 일러스트(SVG)
+const picHTML = (p, fit = "slice") => p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(p.title)} 장면" loading="lazy" decoding="async">`
+  : String(p.art || "").replace("<svg ", `<svg preserveAspectRatio="xMidYMid ${fit}" `);
+const teaser = p => p.blurb || String(p.situation || "").split(/(?<=[.!?。])\s/)[0];
 
+// ===== 홈 =====
+function renderHome() {
+  const box = $("cards");
+  $("boot").hidden = PUZ.length > 0;
+  box.innerHTML = PUZ.map(p => {
+    const pr = progOf(p.id), lc = L.p[p.id];
+    const badge = pr.solved ? `<span class="badge done">해결 ${"★".repeat((lc && lc.stars) || 1)}</span>`
+      : pr.revealed ? `<span class="badge">진실 확인</span>`
+      : pr.used ? `<span class="badge">진행 중 · ${pr.used}/${LIMIT.MAX_Q}</span>` : "";
+    return `<button class="card" data-id="${esc(p.id)}"><div class="thumb">${picHTML(p)}${badge}</div>
+      <div class="cbody"><div class="cmeta"><span class="tag">${esc(p.diff)}</span></div><h2>${esc(p.title)}</h2><p>${esc(teaser(p))}</p></div></button>`;
+  }).join("");
+}
+function showHome(push = true) {
+  cur = null; hide(); closeCoach(); closeViewer();
+  $("game").hidden = true; $("home").hidden = false;
+  if (push && location.hash) history.pushState(null, "", location.pathname + location.search);
+  renderHome(); window.scrollTo(0, 0);
+}
+
+// ===== 문제 화면 =====
+async function openGame(id, push = true) {
+  const p = PUZ.find(x => x.id === id); if (!p) return showHome(false);
+  cur = p; L.curId = id; saveL(); LOG = []; $("ai").value = ""; $("res").hidden = true; note("");
+  $("home").hidden = true; $("game").hidden = false;
+  if (push) history.pushState(null, "", "#p-" + id);
+  window.scrollTo(0, 0); render();
+  if (!L.seenCoach) { L.seenCoach = true; saveL(); setTimeout(showCoach, 350) }
+  await loadLog();
+}
 function render() {
-  const main = document.querySelector("main");
-  if (!PUZ.length) { main.hidden = true; $("boot").hidden = false; return }
-  main.hidden = false; $("boot").hidden = true;
-  if (L.cur >= PUZ.length) L.cur = 0;
-  const p = P(), pr = prog();
-  $("pic").innerHTML = p.art || "";               // 서버에 저장된 문제 그림(SVG)
+  if (!cur) return;
+  const p = cur, pr = progOf(p.id), idx = PUZ.indexOf(p);
+  $("pic").innerHTML = picHTML(p) + `<button class="zoom" id="bZoom" aria-label="그림 크게 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>`;
   $("diff").textContent = p.diff;
-  $("num").textContent = `${L.cur + 1} / ${PUZ.length}`;
+  $("num").textContent = `${idx + 1} / ${PUZ.length}`;
   $("title").textContent = p.title;
   $("sit").textContent = p.situation;
   const left = LIMIT.MAX_Q - pr.used;
   $("status").textContent = pr.solved ? "해결 완료" : pr.revealed ? "진실 확인함" : `남은 질문 ${left}`;
-
   const log = $("log"); log.innerHTML = "";
   if (!LOG.length) { const e = document.createElement("div"); e.className = "empty"; e.textContent = "첫 질문을 해 보세요. 사람, 장소, 이유를 하나씩 좁혀 가면 좋아요."; log.append(e) }
   LOG.forEach(x => {
     const q = document.createElement("div"); q.className = "q"; q.textContent = x.question; log.append(q);
     const a = document.createElement("div"); a.className = "a " + (x.answer || "wait");
-    a.innerHTML = "<i></i><span></span>";
-    a.querySelector("span").textContent = x.answer ? (LABEL[x.answer] || x.message) : "사회자가 생각하는 중…";
+    if (x.answer) { a.innerHTML = "<i></i><span></span>"; a.querySelector("span").textContent = LABEL[x.answer] || "" }
+    else a.innerHTML = '<span class="typing" aria-label="사회자가 생각하는 중"><b></b><b></b><b></b></span>';
     log.append(a);
   });
   const closed = done() || left <= 0;
   $("qi").disabled = closed; $("qs").disabled = closed || busy;
   $("qi").placeholder = done() ? "끝난 문제입니다" : left <= 0 ? "질문을 모두 썼어요. ✓ 버튼으로 정답을 제출하세요" : "예/아니오로 답할 수 있는 질문";
 }
-
 const note = msg => { const n = $("note"); n.hidden = !msg; n.textContent = msg || "" };
 const scrollEnd = () => window.scrollTo({top: document.body.scrollHeight, behavior: "smooth"});
 
@@ -77,58 +105,50 @@ async function loadList() {
   try {
     const d = await call("list");
     PUZ = d.puzzles; PROG = d.progress || {}; LIMIT = d.limits || LIMIT;
-    store.set("ts_puzzles", PUZ); note("");
+    store.set("ts_puzzles", PUZ);
+    if (cur) cur = PUZ.find(x => x.id === cur.id) || cur;
   } catch (e) {
-    note(e.message);
     if (!PUZ.length) { $("bootMsg").textContent = e.message; $("retry").hidden = false }
   }
 }
 async function loadLog() {
-  if (!PUZ.length) return;
-  const id = P().id;
+  if (!cur) return;
+  const id = cur.id;
   try {
     const d = await call("log", {puzzle: id});
-    if (P().id !== id) return;
+    if (!cur || cur.id !== id) return;
     LOG = d.log; if (d.progress) PROG[id] = d.progress;
-  } catch (e) { LOG = []; note(e.message) }
+  } catch (e) { note(e.message) }
   render();
 }
 
 async function ask(e) {
   e.preventDefault();
   const q = $("qi").value.trim();
-  if (!q || busy || done()) return;
+  if (!q || busy || done() || !cur) return;
   busy = true; $("qi").value = ""; grow();
-  const id = P().id, item = {question: q, answer: null};
+  const id = cur.id, item = {question: q, answer: null};
   LOG.push(item); render(); scrollEnd();
   try {
     const d = await call("ask", {puzzle: id, question: q});
     item.answer = d.answer;
-    PROG[id] = {...(PROG[id] || {used:0, tries:0, solved:false, revealed:false}), used: d.used};
+    PROG[id] = {...progOf(id), used: d.used};
   } catch (err) {
     LOG.splice(LOG.indexOf(item), 1);
-    $("qi").value = q; grow();       // 실패하면 질문을 되돌려 놓습니다
+    $("qi").value = q; grow();       // 실패하면 질문을 되돌려 놓음
     note(err.message);
   }
   busy = false; render(); scrollEnd();
 }
 function grow(){ const t = $("qi"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 120) + "px" }
 
-// ===== 시트(아래에서 올라오는 창) =====
+// ===== 아래에서 올라오는 창 =====
 let open = null;
 function show(id){ if (open) open.classList.remove("on"); open = $(id); open.classList.add("on"); $("scrim").classList.add("on") }
 function hide(){ if (open) open.classList.remove("on"); open = null; $("scrim").classList.remove("on") }
 
-function drawList() {
-  $("listBox").innerHTML = PUZ.map((p, i) => {
-    const pr = PROG[p.id], lc = L.p[p.id];
-    const t = pr && pr.solved ? "★".repeat((lc && lc.stars) || 1) : pr && pr.revealed ? "진실 확인" : pr && pr.used ? "진행 중" : "";
-    const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-    return `<button class="row${i === L.cur ? " cur" : ""}" data-i="${i}"><div class="t"><b>${esc(p.title)}</b><span>${esc(p.diff)}</span></div><div class="st">${t}</div></button>`;
-  }).join("");
-}
 function drawHints() {
-  const p = P(), lc = local(p.id), box = $("hintBox"); box.innerHTML = "";
+  const p = cur, lc = local(p.id), box = $("hintBox"); box.innerHTML = "";
   for (let i = 0; i < (p.hint_count || 3); i++) {
     const d = document.createElement("div"); d.className = "hint";
     const s = document.createElement("small"); s.textContent = `힌트 ${i + 1}`; d.append(s);
@@ -139,24 +159,24 @@ function drawHints() {
   }
 }
 async function openHint() {
-  const p = P(), lc = local(p.id), b = $("openHint"); b.disabled = true; b.textContent = "여는 중…";
+  const p = cur, lc = local(p.id), b = $("openHint"); b.disabled = true; b.textContent = "여는 중…";
   try { const d = await call("hint", {puzzle: p.id, index: lc.hints}); lc.hintText[lc.hints] = d.hint; lc.hints++; saveL() }
   catch (e) { b.disabled = false; b.textContent = e.message + " (다시 탭)"; return }
   drawHints();
 }
 function drawAns() {
-  const pr = prog(); $("left").textContent = LIMIT.MAX_TRY - pr.tries;
+  const pr = progOf(cur.id); $("left").textContent = LIMIT.MAX_TRY - pr.tries;
   $("bSubmit").disabled = done() || pr.tries >= LIMIT.MAX_TRY;
 }
 async function submit() {
-  const g = $("ai").value.trim(); const p = P();
+  const g = $("ai").value.trim(); const p = cur;
   if (!g || done()) return;
   const b = $("bSubmit"), res = $("res"); b.disabled = true; b.textContent = "채점 중…"; res.hidden = true;
   try {
     const d = await call("judge", {puzzle: p.id, guess: g});
-    PROG[p.id] = {...prog(), tries: d.tries, solved: d.correct};
+    PROG[p.id] = {...progOf(p.id), tries: d.tries, solved: d.correct};
     if (d.correct) {
-      const lc = local(p.id); lc.stars = starsFor(prog().used, lc.hints); lc.truth = d.truth; saveL();
+      const lc = local(p.id); lc.stars = starsFor(progOf(p.id).used, lc.hints); lc.truth = d.truth; saveL();
       b.textContent = "제출하기"; finish(true); return;
     }
     res.hidden = false;
@@ -165,59 +185,134 @@ async function submit() {
   b.textContent = "제출하기"; drawAns(); render();
 }
 async function giveUp() {
-  const p = P();
-  try { const d = await call("reveal", {puzzle: p.id}); local(p.id).truth = d.truth; saveL(); PROG[p.id] = {...prog(), revealed: true} }
+  const p = cur;
+  try { const d = await call("reveal", {puzzle: p.id}); local(p.id).truth = d.truth; saveL(); PROG[p.id] = {...progOf(p.id), revealed: true} }
   catch (e) { const r = $("res"); r.hidden = false; r.textContent = e.message; return }
   hide(); setTimeout(() => finish(false), 150);
 }
 function finish(win) {
-  const p = P(), lc = local(p.id);
+  const p = cur, lc = local(p.id), idx = PUZ.indexOf(p);
   $("doneT").textContent = win ? "사건 해결" : "사건의 진실";
   $("stars").textContent = win ? "★".repeat(lc.stars) + "☆".repeat(3 - lc.stars) : "";
   $("truth").textContent = lc.truth || "";
-  $("bNext").textContent = L.cur < PUZ.length - 1 ? "다음 문제" : "문제 목록";
+  $("bNext").hidden = idx >= PUZ.length - 1;
   render(); show("shDone");
 }
-async function go(i) {
-  L.cur = i; saveL(); LOG = []; $("ai").value = ""; $("res").hidden = true; note("");
-  render(); window.scrollTo(0, 0); await loadLog();
+
+// ===== 그림 크게 보기 =====
+let viewer = null;
+function openViewer() {
+  if (!cur) return;
+  viewer = document.createElement("div"); viewer.className = "viewer";
+  viewer.innerHTML = `<div>${picHTML(cur, "meet")}</div><p>화면을 누르면 닫혀요</p>`;
+  viewer.onclick = closeViewer; document.body.append(viewer);
 }
+function closeViewer(){ if (viewer) { viewer.remove(); viewer = null } }
+
+// ===== 버튼 안내(코치마크) =====
+let coach = null;
+const COACH = [
+  {sel:"#bHome", t:"문제 목록", s:"다른 문제 고르기", shape:"circle", place:"below", align:"left", dy:14},
+  {sel:"#bAns", t:"정답 제출", s:"진실을 알아냈다면", shape:"circle", place:"below", align:"right", dy:14},
+  {sel:"#bHint", t:"힌트", s:"막힐 때 단서 보기", shape:"circle", place:"below", align:"right", dy:78},
+  {sel:"#pic", t:"사건 그림", s:"그림에도 단서가 있어요 · 누르면 크게", shape:"rect", place:"inside"},
+  {sel:"#bRules", t:"게임 방법", s:"답변 종류·규칙", shape:"pill", place:"above", align:"right", dy:12},
+  {sel:"#qf", t:"질문하기", s:"예/아니오로 답할 수 있게", shape:"pill", place:"above", align:"left", dy:14},
+];
+function showCoach() {
+  if (!cur || $("game").hidden) return;
+  closeCoach(); hide(); window.scrollTo(0, 0);
+  requestAnimationFrame(() => {
+    const W = innerWidth, H = innerHeight;
+    coach = document.createElement("div"); coach.className = "coach"; coach.setAttribute("role", "dialog"); coach.setAttribute("aria-label", "버튼 안내");
+    let holes = "", rings = "", lines = "", tags = "";
+    for (const c of COACH) {
+      const el = document.querySelector(c.sel); if (!el) continue;
+      const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > H) continue;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      let ax = cx, ay;   // 선이 시작되는 지점
+      if (c.shape === "circle") {
+        const R = Math.max(r.width, r.height) / 2 + 4;
+        holes += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="#000"/>`;
+        rings += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+        ay = c.place === "above" ? cy - R : cy + R;
+      } else {
+        const pad = c.shape === "pill" ? 4 : 0, rad = c.shape === "pill" ? (r.height + pad * 2) / 2 : 18;
+        const x = r.left - pad, y = r.top - pad, w = r.width + pad * 2, h = r.height + pad * 2;
+        holes += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(rad, h / 2)}" fill="#000"/>`;
+        rings += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(rad, h / 2)}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+        ay = c.place === "above" ? y : y + h;
+      }
+      const label = `<b>${c.t}</b><small>${c.s}</small>`;
+      if (c.place === "inside") {
+        tags += `<div class="ctag" style="left:${r.left + 12}px;bottom:${H - r.bottom + 12}px">${c.t}<small>${c.s}</small></div>`;
+        continue;
+      }
+      const ty = c.place === "below" ? ay + c.dy : ay - c.dy;
+      lines += `<line x1="${ax}" y1="${ay}" x2="${ax}" y2="${ty}" stroke="#fff" stroke-width="2"/>`;
+      const side = c.align === "right" ? `right:${Math.max(8, W - ax - 22)}px` : `left:${Math.max(8, ax - 22)}px`;
+      const vert = c.place === "below" ? `top:${ty}px` : `bottom:${H - ty}px`;
+      tags += `<div class="ctag" style="${side};${vert}">${label.replace("<b>", "").replace("</b>", "")}</div>`;
+    }
+    coach.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><mask id="cm"><rect width="${W}" height="${H}" fill="#fff"/>${holes}</mask></defs>
+      <rect width="${W}" height="${H}" fill="rgba(0,0,0,.66)" mask="url(#cm)"/>${rings}${lines}</svg>${tags}
+      <button class="cdone" id="bCoachOk">알겠어요</button>`;
+    coach.addEventListener("click", closeCoach);
+    document.body.append(coach);
+    $("bCoachOk").focus();
+  });
+}
+function closeCoach(){ if (coach) { coach.remove(); coach = null } }
+addEventListener("resize", () => { if (coach) showCoach() });
 
 // ===== 이벤트 연결 =====
 $("qf").addEventListener("submit", ask);
 $("qi").addEventListener("input", grow);
 $("qi").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if ($("qf").requestSubmit) $("qf").requestSubmit(); else ask({preventDefault(){}}) } });
-$("bList").onclick = () => { if (!PUZ.length) return; drawList(); show("shList") };
-$("bHint").onclick = () => { if (!PUZ.length) return; drawHints(); show("shHint") };
-$("bAns").onclick = () => { if (!PUZ.length) return; const pr = prog(); if (done()) { const lc = local(P().id); if (lc.truth) { finish(pr.solved); return } giveUp(); return } drawAns(); show("shAns") };
+$("cards").addEventListener("click", e => { const c = e.target.closest(".card[data-id]"); if (c) openGame(c.dataset.id) });
+$("bHome").onclick = () => showHome();
+$("bHint").onclick = () => { if (!cur) return; drawHints(); show("shHint") };
+$("bAns").onclick = () => { if (!cur) return; if (done()) { const lc = local(cur.id); if (lc.truth) { finish(progOf(cur.id).solved); return } giveUp(); return } drawAns(); show("shAns") };
 $("bRules").onclick = () => show("shRules");
+$("bHomeRules").onclick = () => show("shRules");
+$("bCoachAgain").onclick = () => { hide(); if (cur) setTimeout(showCoach, 300) };
 $("scrim").onclick = hide;
 $("retry").onclick = async () => { $("retry").hidden = true; $("bootMsg").textContent = "문제를 불러오는 중…"; await start() };
 document.addEventListener("click", e => {
   if (e.target.closest("[data-close]")) hide();
-  const r = e.target.closest(".row[data-i]"); if (r) { hide(); go(+r.dataset.i) }
   if (e.target.id === "openHint") openHint();
+  if (e.target.closest("#bZoom") || (e.target.closest("#pic") && !e.target.closest("button"))) openViewer();
 });
 $("bSubmit").onclick = submit;
 $("bGive").onclick = giveUp;
-$("bNext").onclick = () => { hide(); if (L.cur < PUZ.length - 1) go(L.cur + 1); else { drawList(); setTimeout(() => show("shList"), 150) } };
+$("bNext").onclick = () => { hide(); const i = PUZ.indexOf(cur); if (i < PUZ.length - 1) openGame(PUZ[i + 1].id) };
+$("bToHome").onclick = () => showHome();
 $("bReset").onclick = e => {   // 기기 ID를 새로 만들어 처음부터 다시 시작
   const b = e.currentTarget;
-  if (b.dataset.armed) { device = crypto.randomUUID(); store.set("ts_device", device); L = {cur:0, seenRules:true, p:{}}; saveL(); delete b.dataset.armed; b.textContent = "모든 기록 초기화"; hide(); start() }
+  if (b.dataset.armed) { device = newId(); store.set("ts_device", device); L = {curId:null, seenRules:true, seenCoach:false, p:{}}; saveL(); PROG = {}; delete b.dataset.armed; b.textContent = "모든 기록 초기화"; start() }
   else { b.dataset.armed = 1; b.textContent = "한 번 더 누르면 초기화됩니다" }
 };
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if (coach) closeCoach(); else if (viewer) closeViewer(); else hide() } });
 
-// 안드로이드 뒤로가기: 열린 창이 있으면 닫고, 없으면 앱 종료
+// 브라우저/안드로이드 뒤로가기
+addEventListener("popstate", () => {
+  const m = location.hash.match(/^#p-(.+)$/);
+  if (m) openGame(decodeURIComponent(m[1]), false); else showHome(false);
+});
 const Cap = window.Capacitor;
 if (Cap && Cap.Plugins && Cap.Plugins.App) {
-  Cap.Plugins.App.addListener("backButton", () => { if (open) hide(); else Cap.Plugins.App.exitApp() });
+  Cap.Plugins.App.addListener("backButton", () => {
+    if (coach) closeCoach(); else if (viewer) closeViewer(); else if (open) hide();
+    else if (cur) showHome(); else Cap.Plugins.App.exitApp();
+  });
 }
 
 async function start() {
-  render();
+  renderHome();
   await loadList();
-  render();
-  await loadLog();
+  const m = location.hash.match(/^#p-(.+)$/);
+  if (m && PUZ.some(p => p.id === decodeURIComponent(m[1]))) openGame(decodeURIComponent(m[1]), false);
+  else showHome(false);
   if (!L.seenRules && PUZ.length) { L.seenRules = true; saveL(); show("shRules") }
 }
 start();

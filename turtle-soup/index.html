@@ -15,44 +15,73 @@
 
 <style>
 /* VOICE: 조용하고 집중된 iOS 기본 앱 느낌, 장식 없음
-   IDEA: 사건 파일 한 장 + 사회자와의 문답 메신저
-   PICTURE: 문제마다 그린 장면 일러스트가 첫 화면의 중심
-   COLOUR and TYPE: 밝은 시스템 회색 바탕, 흰 카드, 파란 강조 / Noto Sans KR
-   LAYOUT: 상단 바(목록·힌트·정답) → 이미지 → 상황 → 문답 기록 → 하단 고정 질문창 */
+   IDEA: 사건 파일 모음(홈) → 사건 한 장 + 사회자와의 문답 메신저(문제 화면)
+   PICTURE: 문제마다 단서가 숨은 장면 그림이 카드와 문제 화면의 중심
+   COLOUR and TYPE: 밝은 시스템 회색 바탕, 흰 카드, 파란 강조 / 시스템 고딕
+   LAYOUT: 홈 = 제목 + 문제 카드 목록 / 문제 = 상단 바(홈·힌트·정답) → 그림 → 상황 → 문답 → 하단 질문창 */
 :root{color-scheme:light dark;--sat:max(env(safe-area-inset-top),var(--safe-area-inset-top,0px));--sab:max(env(safe-area-inset-bottom),var(--safe-area-inset-bottom,0px));
 --bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#1c1c1e,#f2f2f7);
 --sub:light-dark(#6e6e73,#98989f);--line:light-dark(#e5e5ea,#2c2c2e);--blue:light-dark(#007aff,#0a84ff);
 --fill:light-dark(#efeff4,#2c2c2e);
---yes:light-dark(#248a3d,#30d158);--no:light-dark(#d70015,#ff453a);--maybe:light-dark(#b25000,#ffb340);--irr:light-dark(#6e6e73,#98989f)}
-@supports not (color: light-dark(#000, #fff)){:root{--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--sub:#6e6e73;--line:#e5e5ea;--blue:#007aff;--fill:#efeff4;--yes:#248a3d;--no:#d70015;--maybe:#b25000;--irr:#6e6e73}}
+--yes:light-dark(#248a3d,#30d158);--no:light-dark(#d70015,#ff453a);--irr:light-dark(#6e6e73,#98989f)}
+@supports not (color: light-dark(#000, #fff)){:root{--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--sub:#6e6e73;--line:#e5e5ea;--blue:#007aff;--fill:#efeff4;--yes:#248a3d;--no:#d70015;--irr:#6e6e73}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Noto Sans KR","Apple SD Gothic Neo",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Noto Sans KR","Apple SD Gothic Neo",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+textarea,.q,.sit,.truth{user-select:text;-webkit-user-select:text}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 button:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* 공통 상단 바 */
 .bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;padding:calc(var(--sat) + 6px) 8px 6px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;color:var(--blue)}
 .ib:active{background:var(--fill)}
 .ib svg{width:24px;height:24px}
 .mid{flex:1;text-align:center;font-size:13px;color:var(--sub)}
+
+/* 홈 */
+#home{max-width:640px;margin:0 auto;padding:calc(var(--sat) + 18px) 16px calc(var(--sab) + 32px)}
+.hhead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin:0 2px 18px}
+.hhead h1{font-size:32px;line-height:1.1;margin:6px 0 6px;letter-spacing:-.02em}
+.hhead p{margin:0;color:var(--sub);font-size:15px}
+.cards{display:grid;gap:14px}
+.card{display:block;width:100%;text-align:left;background:var(--card);border-radius:18px;overflow:hidden;padding:0}
+.card:active{transform:scale(.99)}
+.thumb{position:relative;aspect-ratio:16/9;background:var(--fill);overflow:hidden}
+.thumb>svg,.thumb>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;top:10px;right:10px;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:500;background:rgba(0,0,0,.55);color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.badge.done{background:rgba(36,138,61,.9)}
+.cbody{padding:12px 16px 16px}
+.cmeta{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--sub)}
+.card h2{font-size:19px;margin:4px 0 4px;line-height:1.3}
+.card p{margin:0;font-size:15px;color:var(--sub);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.foot{margin-top:24px;text-align:center}
+.link{color:var(--sub);font-size:13px;min-height:44px;padding:0 10px}
+
+/* 문제 화면 */
 main{max-width:640px;margin:0 auto;padding:4px 16px 140px}
-.pic{border-radius:18px;overflow:hidden;aspect-ratio:4/3;background:var(--fill)}
-.pic svg{display:block;width:100%;height:100%}
+.pic{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:4/3;background:var(--fill)}
+.pic>svg,.pic>img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.zoom{position:absolute;right:10px;bottom:10px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:grid;place-items:center}
+.zoom svg{width:18px;height:18px}
 .meta{display:flex;gap:8px;align-items:center;margin:18px 2px 4px;font-size:13px;color:var(--sub)}
 .tag{padding:2px 8px;border-radius:99px;background:var(--fill);font-weight:500}
-h1{font-size:26px;line-height:1.2;margin:2px 2px 10px;letter-spacing:-.01em}
+main h1{font-size:26px;line-height:1.2;margin:2px 2px 10px;letter-spacing:-.01em}
 .sit{margin:0 2px;font-size:17px;line-height:1.7}
-.sec{margin:28px 2px 10px;font-size:13px;color:var(--sub);display:flex;justify-content:space-between}
+.sec{margin:28px 2px 10px;font-size:13px;color:var(--sub);display:flex;justify-content:space-between;align-items:center}
 .log{display:flex;flex-direction:column;gap:10px}
 .empty{padding:22px;border-radius:16px;background:var(--card);color:var(--sub);font-size:15px;text-align:center}
 .q{align-self:flex-end;max-width:82%;padding:9px 14px;border-radius:18px 18px 4px 18px;background:var(--blue);color:#fff;white-space:pre-wrap;overflow-wrap:anywhere}
 .a{align-self:flex-start;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:18px 18px 18px 4px;background:var(--card);font-weight:500}
 .a i{width:8px;height:8px;border-radius:50%;flex:none;background:currentColor}
-.a.YES{color:var(--yes)}.a.NO{color:var(--no)}.a.MAYBE{color:var(--maybe)}.a.IRRELEVANT{color:var(--irr)}.a.INVALID,.a.ERR{color:var(--sub);font-weight:400;font-size:15px}
-.a.wait{color:var(--sub)}.a.wait i{animation:pulse 1s infinite}
-@keyframes pulse{50%{opacity:.25}}
-@media(prefers-reduced-motion:reduce){.a.wait i{animation:none}}
+.a.YES{color:var(--yes)}.a.NO{color:var(--no)}.a.MAYBE{color:var(--no)}.a.IRRELEVANT{color:var(--irr)}.a.INVALID{color:var(--sub);font-weight:400;font-size:15px}
+.a.wait{color:var(--sub)}
+.typing{display:inline-flex;gap:4px}.typing b{width:7px;height:7px;border-radius:50%;background:currentColor;animation:dot 1s infinite}
+.typing b:nth-child(2){animation-delay:.15s}.typing b:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.typing b{animation:none;opacity:.6}}
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:8px 12px calc(var(--sab) + 8px)}
 .dock form{max-width:640px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
 textarea{flex:1;resize:none;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:10px 16px;max-height:120px;line-height:1.4}
@@ -60,6 +89,8 @@ textarea{flex:1;resize:none;font:inherit;font-size:16px;color:var(--ink);backgro
 .send:disabled{opacity:.35}
 .send svg{width:20px;height:20px}
 .note{max-width:640px;margin:0 auto 6px;font-size:12px;color:var(--sub);text-align:center}
+
+/* 아래에서 올라오는 창 */
 .scrim{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s}
 .scrim.on{opacity:1;pointer-events:auto}
 .sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;max-width:640px;margin:0 auto;max-height:88vh;overflow:auto;background:var(--bg);border-radius:20px 20px 0 0;padding:8px 18px calc(var(--sab) + 22px);transform:translateY(105%);transition:transform .28s ease}
@@ -69,11 +100,6 @@ textarea{flex:1;resize:none;font:inherit;font-size:16px;color:var(--ink);backgro
 .sh h2{font-size:20px;margin:0}
 .x{color:var(--blue);font-weight:500;min-height:44px;padding:0 6px}
 .group{background:var(--card);border-radius:14px;overflow:hidden}
-.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;min-height:56px;border-top:1px solid var(--line)}
-.row:first-child{border-top:0}
-.row .t{flex:1}.row .t b{display:block;font-weight:500}.row .t span{font-size:13px;color:var(--sub)}
-.row .st{font-size:13px;color:var(--sub);white-space:nowrap}
-.row.cur{background:color-mix(in srgb,var(--blue) 8%,var(--card))}
 .hint{padding:14px;border-top:1px solid var(--line)}
 .hint:first-child{border-top:0}
 .hint small{display:block;color:var(--sub);font-size:13px}
@@ -86,30 +112,57 @@ textarea{flex:1;resize:none;font:inherit;font-size:16px;color:var(--ink);backgro
 .dots{display:flex;gap:6px;margin-top:6px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--yes)}
 .rules li{margin-bottom:6px}
 .ans{display:grid;gap:8px;margin:12px 0}
-.ans div{display:flex;gap:10px;align-items:baseline;background:var(--card);border-radius:12px;padding:10px 12px;font-size:15px}
+.ans div{display:flex;flex-direction:column;gap:1px;background:var(--card);border-radius:12px;padding:10px 12px;font-size:15px}.ans span{color:var(--sub);font-size:14px}
 .ans b{white-space:nowrap}
 .stars{font-size:30px;letter-spacing:4px;color:#ffcc00;text-align:center;margin:4px 0 8px}
 .truth{background:var(--card);border-radius:14px;padding:14px;font-size:16px;line-height:1.7}
 p.s{color:var(--sub);font-size:14px}
 .load{padding:60px 20px;text-align:center;color:var(--sub)}
 .retry{color:var(--blue);font-weight:500;min-height:44px;margin-top:8px}
-body{user-select:none;-webkit-user-select:none}textarea,.q,.sit,.truth{user-select:text;-webkit-user-select:text}
+
+/* 그림 크게 보기 */
+.viewer{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.92);display:grid;place-items:center;padding:calc(var(--sat) + 12px) 8px calc(var(--sab) + 12px)}
+.viewer>div{width:100%;max-width:900px;aspect-ratio:4/3;position:relative}
+.viewer>div>svg,.viewer>div>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.viewer p{position:absolute;bottom:calc(var(--sab) + 18px);left:0;right:0;text-align:center;color:#ccc;font-size:13px;margin:0}
+
+/* 버튼 안내(코치마크) */
+.coach{position:fixed;inset:0;z-index:40}
+.coach svg{position:absolute;inset:0;width:100%;height:100%}
+.ctag{position:absolute;background:#fff;color:#1c1c1e;font-size:14px;font-weight:600;line-height:1.3;padding:6px 10px;border-radius:10px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.ctag small{display:block;font-weight:400;font-size:12px;color:#555}
+.cdone{position:absolute;left:50%;transform:translateX(-50%);top:58%;background:var(--blue);color:#fff;font-weight:600;padding:12px 28px;border-radius:99px;min-height:44px}
+.ctitle{position:absolute;left:0;right:0;text-align:center;color:#fff;font-size:17px;font-weight:600;top:45%}
+.ctitle small{display:block;font-weight:400;font-size:14px;color:#ddd;margin-top:4px}
 </style>
 </head>
 <body>
+
+<!-- 홈: 문제 고르기 -->
+<section id="home">
+  <div class="hhead">
+    <div><h1>바다거북수프</h1><p>그림과 상황을 보고, 사회자에게 질문해 사건의 진실을 밝혀내세요.</p></div>
+    <button class="ib" id="bHomeRules" aria-label="게임 방법"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5v.4M12 17h.01"/></svg></button>
+  </div>
+  <div class="load" id="boot"><div id="bootMsg">문제를 불러오는 중…</div><button class="retry" id="retry" hidden>다시 시도</button></div>
+  <div class="cards" id="cards"></div>
+  <div class="foot"><button class="link" id="bReset">모든 기록 초기화</button></div>
+</section>
+
+<!-- 문제 화면 -->
+<div id="game" hidden>
 <header class="bar">
-  <button class="ib" id="bList" aria-label="문제 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button class="ib" id="bHome" aria-label="홈으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div class="mid" id="status"></div>
   <button class="ib" id="bHint" aria-label="힌트"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg></button>
   <button class="ib" id="bAns" aria-label="정답 제출"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg></button>
 </header>
-<div class="load" id="boot"><div id="bootMsg">문제를 불러오는 중…</div><button class="retry" id="retry" hidden>다시 시도</button></div>
-<main hidden>
+<main>
   <div class="pic" id="pic"></div>
   <div class="meta"><span class="tag" id="diff"></span><span id="num"></span></div>
   <h1 id="title"></h1>
   <p class="sit" id="sit"></p>
-  <div class="sec"><span>사회자와의 문답</span><button class="x" id="bRules" style="min-height:0;font-size:13px">규칙</button></div>
+  <div class="sec"><span>사회자와의 문답</span><button class="x" id="bRules" style="min-height:0;font-size:13px">게임 방법</button></div>
   <div class="log" id="log"></div>
 </main>
 <div class="dock">
@@ -119,13 +172,9 @@ body{user-select:none;-webkit-user-select:none}textarea,.q,.sit,.truth{user-sele
     <button class="send" id="qs" aria-label="질문 보내기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
   </form>
 </div>
-<div class="scrim" id="scrim"></div>
+</div>
 
-<section class="sheet" id="shList" aria-label="문제 목록"><div class="grab"></div>
-  <div class="sh"><h2>문제 목록</h2><button class="x" data-close>닫기</button></div>
-  <div class="group" id="listBox"></div>
-  <button class="btn ghost" id="bReset">모든 기록 초기화</button>
-</section>
+<div class="scrim" id="scrim"></div>
 
 <section class="sheet" id="shHint" aria-label="힌트"><div class="grab"></div>
   <div class="sh"><h2>힌트</h2><button class="x" data-close>닫기</button></div>
@@ -147,22 +196,24 @@ body{user-select:none;-webkit-user-select:none}textarea,.q,.sit,.truth{user-sele
   <div class="stars" id="stars"></div>
   <div class="truth" id="truth"></div>
   <button class="btn" id="bNext">다음 문제</button>
+  <button class="btn ghost" id="bToHome">문제 목록으로</button>
 </section>
 
-<section class="sheet" id="shRules" aria-label="규칙"><div class="grab"></div>
+<section class="sheet" id="shRules" aria-label="게임 방법"><div class="grab"></div>
   <div class="sh"><h2>게임 방법</h2><button class="x" data-close>닫기</button></div>
   <ol class="rules">
-    <li>그림과 상황을 보고, 숨겨진 사건의 진실을 추리합니다.</li>
+    <li>그림과 상황을 보고 숨겨진 사건의 진실을 추리합니다. <b>그림에도 단서가 숨어 있어요.</b></li>
     <li>사회자에게 예/아니오로 답할 수 있는 질문을 합니다. 문제당 질문은 <b>20번</b>까지입니다.</li>
     <li>진실을 알아냈다면 오른쪽 위 ✓ 버튼으로 정답을 제출하세요. 기회는 3번입니다.</li>
   </ol>
   <div class="ans">
-    <div><b style="color:var(--yes)">네, 그렇습니다.</b><span>질문 내용이 모두 사실</span></div>
+    <div><b style="color:var(--yes)">네, 그렇습니다.</b><span>질문 내용이 사실</span></div>
     <div><b style="color:var(--no)">아니오, 그렇지 않습니다.</b><span>질문 내용이 거짓 (일부만 틀려도)</span></div>
     <div><b style="color:var(--irr)">중요하지 않습니다.</b><span>사건의 진실과 관계없음</span></div>
   </div>
   <p class="s">한 질문에 여러 내용을 섞으면, 그중 하나라도 틀릴 때 '아니오'가 나와요. 하나씩 물어보는 게 유리합니다. '왜', '무엇'처럼 예/아니오로 답할 수 없는 질문은 횟수에서 빠지지 않습니다.</p>
-  <button class="btn" data-close>시작하기</button>
+  <button class="btn" id="bCoachAgain">버튼 안내 다시 보기</button>
+  <button class="btn ghost" data-close>닫기</button>
 </section>
 
 <script src="app.js"></script>
