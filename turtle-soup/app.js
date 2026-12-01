@@ -14,13 +14,40 @@ const store = {
 
 // 기기 ID: 처음 실행할 때 한 번 만들어 저장
 const newId = () => crypto.randomUUID ? crypto.randomUUID() : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
-let device = store.get("ts_device", null);
-if (!device) { device = newId(); store.set("ts_device", device) }
+// 저장 강화: 기기 ID와 진행 상태를 여러 곳에 겹쳐 저장하고, 하나라도 남아 있으면 되살린다
+//  - localStorage, 쿠키(기기 ID만), IndexedDB, 안드로이드 앱 전용 저장소(Preferences)
+const PREF = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Preferences;
+const cookie = {
+  get(k){ const m = document.cookie.match(new RegExp("(?:^|; )" + k + "=([^;]*)")); return m ? decodeURIComponent(m[1]) : null },
+  set(k, v){ try{ document.cookie = `${k}=${encodeURIComponent(v)}; max-age=34560000; path=/; SameSite=Lax` }catch(e){} }
+};
+const idb = (() => {
+  let dbp = null;
+  const open = () => dbp ||= new Promise((ok, no) => {
+    try { const r = indexedDB.open("turtle-soup", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) } catch(e){ no(e) }
+  });
+  const tx = (mode, fn) => open().then(db => new Promise((ok, no) => { const t = db.transaction("kv", mode); const q = fn(t.objectStore("kv")); t.oncomplete = () => ok(q && q.result); t.onerror = () => no(t.error) }));
+  return { get: k => tx("readonly", s => s.get(k)).catch(() => null), set: (k, v) => tx("readwrite", s => s.put(v, k)).catch(() => {}) };
+})();
+const withTimeout = (pr, ms) => Promise.race([pr, new Promise(r => setTimeout(() => r(null), ms))]);
+const prefGet = k => PREF ? PREF.get({key: k}).then(r => r && r.value ? JSON.parse(r.value) : null).catch(() => null) : Promise.resolve(null);
+const backup = (k, v) => { idb.set(k, v); if (PREF) PREF.set({key: k, value: JSON.stringify(v)}).catch(() => {}) };
 
+let device = store.get("ts_device", null) || cookie.get("ts_device");
+const DEF_L = {curId:null, lastId:null, seenRules:false, seenCoach:false, p:{}};
+let L = store.get("ts_local2", null);
 // 로컬 상태: 지금 보는 문제, 안내 확인 여부, 문제별 힌트·별·진실
-let L = store.get("ts_local2", {curId:null, seenRules:false, seenCoach:false, p:{}});
 const local = id => (L.p[id] ||= {hints:0, hintText:[], stars:0, truth:""});
-const saveL = () => store.set("ts_local2", L);
+const saveL = () => { store.set("ts_local2", L); backup("ts_local2", L) };
+const saveDevice = () => { store.set("ts_device", device); cookie.set("ts_device", device); backup("ts_device", device) };
+// 앱 시작 때 한 번: 비어 있는 저장소는 다른 곳의 사본으로 채움
+async function restoreStorage() {
+  const [pDev, pL, iDev, iL] = await withTimeout(Promise.all([prefGet("ts_device"), prefGet("ts_local2"), idb.get("ts_device"), idb.get("ts_local2")]), 1500) || [];
+  device = pDev || device || iDev || newId();   // 안드로이드 앱 저장소를 가장 믿음
+  L = {...DEF_L, ...(L || pL || iL || {})};
+  saveDevice(); saveL();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist() } catch(e){}
+}
 
 let PUZ = store.get("ts_puzzles", []);   // 마지막으로 받은 문제 목록(오프라인 표시용)
 let PROG = {}, LIMIT = {MAX_Q:20, MAX_TRY:3}, LOG = [];
@@ -49,7 +76,10 @@ const teaser = p => p.blurb || String(p.situation || "").split(/(?<=[.!?。])\s/
 function renderHome() {
   const box = $("cards");
   $("boot").hidden = PUZ.length > 0;
-  box.innerHTML = PUZ.map(p => {
+  const lp = PUZ.find(p => p.id === L.lastId), lpr = lp && progOf(lp.id);
+  const cont = lp && lpr.used && !lpr.solved && !lpr.revealed
+    ? `<button class="cont" data-id="${esc(lp.id)}"><div class="cthumb">${picHTML(lp)}</div><div class="ctext"><b>이어하기</b><span>${esc(lp.title)}</span><small>질문 ${lpr.used}/${LIMIT.MAX_Q} 사용</small></div><span class="carrow">›</span></button>` : "";
+  box.innerHTML = cont + PUZ.map(p => {
     const pr = progOf(p.id), lc = L.p[p.id];
     const badge = pr.solved ? `<span class="badge done">해결 ${"★".repeat((lc && lc.stars) || 1)}</span>`
       : pr.revealed ? `<span class="badge">진실 확인</span>`
@@ -60,6 +90,7 @@ function renderHome() {
 }
 function showHome(push = true) {
   cur = null; hide(); closeCoach(); closeViewer();
+  if (L.curId) { L.curId = null; saveL() }
   $("game").hidden = true; $("home").hidden = false;
   if (push && location.hash) history.pushState(null, "", location.pathname + location.search);
   renderHome(); window.scrollTo(0, 0);
@@ -68,7 +99,7 @@ function showHome(push = true) {
 // ===== 문제 화면 =====
 async function openGame(id, push = true) {
   const p = PUZ.find(x => x.id === id); if (!p) return showHome(false);
-  cur = p; L.curId = id; saveL(); LOG = []; $("ai").value = ""; $("res").hidden = true; note("");
+  cur = p; L.curId = id; L.lastId = id; saveL(); LOG = []; $("ai").value = ""; $("res").hidden = true; note("");
   $("home").hidden = true; $("game").hidden = false;
   if (push) history.pushState(null, "", "#p-" + id);
   window.scrollTo(0, 0); render();
@@ -204,7 +235,7 @@ function finish(win) {
 let viewer = null;
 function openViewer() {
   if (!cur) return;
-  const MAXS = 6;
+  const MAXS = 4;
   viewer = document.createElement("div"); viewer.className = "viewer";
   const content = cur.image_url ? `<img src="${esc(cur.image_url)}" alt="${esc(cur.title)} 장면" draggable="false">` : picHTML(cur, "meet");
   viewer.innerHTML = `<div class="vwrap" id="vwrap"><div class="vcon" id="vcon">${content}</div></div>
@@ -327,7 +358,7 @@ addEventListener("resize", () => { if (coach) showCoach() });
 $("qf").addEventListener("submit", ask);
 $("qi").addEventListener("input", grow);
 $("qi").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); if ($("qf").requestSubmit) $("qf").requestSubmit(); else ask({preventDefault(){}}) } });
-$("cards").addEventListener("click", e => { const c = e.target.closest(".card[data-id]"); if (c) openGame(c.dataset.id) });
+$("cards").addEventListener("click", e => { const c = e.target.closest(".card[data-id], .cont[data-id]"); if (c) openGame(c.dataset.id) });
 $("bHome").onclick = () => showHome();
 $("bHint").onclick = () => { if (!cur) return; drawHints(); show("shHint") };
 $("bAns").onclick = () => { if (!cur) return; if (done()) { const lc = local(cur.id); if (lc.truth) { finish(progOf(cur.id).solved); return } giveUp(); return } drawAns(); show("shAns") };
@@ -347,7 +378,7 @@ $("bNext").onclick = () => { hide(); const i = PUZ.indexOf(cur); if (i < PUZ.len
 $("bToHome").onclick = () => showHome();
 $("bReset").onclick = e => {   // 기기 ID를 새로 만들어 처음부터 다시 시작
   const b = e.currentTarget;
-  if (b.dataset.armed) { device = newId(); store.set("ts_device", device); L = {curId:null, seenRules:true, seenCoach:false, p:{}}; saveL(); PROG = {}; delete b.dataset.armed; b.textContent = "모든 기록 초기화"; start() }
+  if (b.dataset.armed) { device = newId(); saveDevice(); L = {...DEF_L, seenRules:true}; saveL(); PROG = {}; delete b.dataset.armed; b.textContent = "모든 기록 초기화"; start() }
   else { b.dataset.armed = 1; b.textContent = "한 번 더 누르면 초기화됩니다" }
 };
 document.addEventListener("keydown", e => { if (e.key === "Escape") { if (coach) closeCoach(); else if (viewer) closeViewer(); else hide() } });
@@ -368,10 +399,11 @@ if (Cap && Cap.Plugins && Cap.Plugins.App) {
 async function start() {
   renderHome();
   await loadList();
-  const m = location.hash.match(/^#p-(.+)$/);
-  if (m && PUZ.some(p => p.id === decodeURIComponent(m[1]))) openGame(decodeURIComponent(m[1]), false);
+  const m = location.hash.match(/^#p-(.+)$/), has = id => id && PUZ.some(p => p.id === id);
+  if (m && has(decodeURIComponent(m[1]))) openGame(decodeURIComponent(m[1]), false);
+  else if (has(L.curId) && !(progOf(L.curId).solved || progOf(L.curId).revealed)) openGame(L.curId);   // 풀던 문제로 바로 복귀
   else showHome(false);
   if (!L.seenRules && PUZ.length) { L.seenRules = true; saveL(); show("shRules") }
 }
-start();
+restoreStorage().then(start);
 }
