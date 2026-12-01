@@ -78,7 +78,7 @@ async function openGame(id, push = true) {
 function render() {
   if (!cur) return;
   const p = cur, pr = progOf(p.id), idx = PUZ.indexOf(p);
-  $("pic").innerHTML = picHTML(p) + `<button class="zoom" id="bZoom" aria-label="그림 크게 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>`;
+  $("pic").innerHTML = picHTML(p) + (p.image_url ? '<span class="pichint">눌러서 확대 · 단서 찾기</span>' : "") + `<button class="zoom" id="bZoom" aria-label="그림 크게 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>`;
   $("diff").textContent = p.diff;
   $("num").textContent = `${idx + 1} / ${PUZ.length}`;
   $("title").textContent = p.title;
@@ -199,15 +199,71 @@ function finish(win) {
   render(); show("shDone");
 }
 
-// ===== 그림 크게 보기 =====
+// ===== 그림 크게 보기 (두 손가락 확대 · 끌어서 이동 · 두 번 탭 확대) =====
 let viewer = null;
 function openViewer() {
   if (!cur) return;
+  const MAXS = 6;
   viewer = document.createElement("div"); viewer.className = "viewer";
-  viewer.innerHTML = `<div>${picHTML(cur, "meet")}</div><p>화면을 누르면 닫혀요</p>`;
-  viewer.onclick = closeViewer; document.body.append(viewer);
+  const content = cur.image_url ? `<img src="${esc(cur.image_url)}" alt="${esc(cur.title)} 장면" draggable="false">` : picHTML(cur, "meet");
+  viewer.innerHTML = `<div class="vwrap" id="vwrap"><div class="vcon" id="vcon">${content}</div></div>
+    <div class="vtop"><span>두 손가락으로 확대 · 두 번 탭</span><button class="vbtn" id="vClose" aria-label="닫기">✕</button></div>
+    <div class="vbar"><button class="vbtn" id="vOut" aria-label="축소">−</button><span id="vPct">100%</span><button class="vbtn" id="vIn" aria-label="확대">+</button></div>`;
+  document.body.append(viewer);
+  const wrap = $("vwrap"), con = $("vcon");
+  let s = 1, base = 0;
+  const fit = () => { base = Math.min(wrap.clientWidth, wrap.clientHeight * 4 / 3) };
+  const apply = () => { con.style.width = base * s + "px"; con.style.height = base * s * 0.75 + "px"; $("vPct").textContent = Math.round(s * 100) + "%" };
+  // (fx, fy) = 화면 기준 고정점: 그 지점을 중심으로 확대
+  const setScale = (ns, fx = wrap.clientWidth / 2, fy = wrap.clientHeight / 2) => {
+    ns = Math.max(1, Math.min(MAXS, ns));
+    const r = con.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
+    const px = (fx + wr.left - r.left) / r.width, py = (fy + wr.top - r.top) / r.height;
+    s = ns; apply();
+    const r2 = con.getBoundingClientRect();
+    wrap.scrollLeft += (r2.left - wr.left) + px * r2.width - fx;
+    wrap.scrollTop += (r2.top - wr.top) + py * r2.height - fy;
+  };
+  fit(); apply();
+  viewer._resize = () => { fit(); apply() };
+  addEventListener("resize", viewer._resize);
+  // 핀치 확대
+  let pinch = null, lastTap = 0, tapStart = null;
+  const mid = (t) => { const wr = wrap.getBoundingClientRect(); return [(t[0].clientX + t[1].clientX) / 2 - wr.left, (t[0].clientY + t[1].clientY) / 2 - wr.top] };
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  wrap.addEventListener("touchstart", e => {
+    if (e.touches.length === 2) { pinch = {d: dist(e.touches), s}; tapStart = null }
+    else if (e.touches.length === 1) tapStart = {x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now()};
+  }, {passive: true});
+  wrap.addEventListener("touchmove", e => {
+    if (pinch && e.touches.length === 2) { e.preventDefault(); const [mx, my] = mid(e.touches); setScale(pinch.s * dist(e.touches) / pinch.d, mx, my) }
+    else if (tapStart && e.touches.length === 1 && Math.hypot(e.touches[0].clientX - tapStart.x, e.touches[0].clientY - tapStart.y) > 10) tapStart = null;
+  }, {passive: false});
+  wrap.addEventListener("touchend", e => {
+    if (e.touches.length < 2) pinch = null;
+    if (tapStart && e.touches.length === 0 && Date.now() - tapStart.t < 300) {
+      const now = Date.now(), wr = wrap.getBoundingClientRect();
+      if (now - lastTap < 320) { e.preventDefault(); setScale(s > 1.5 ? 1 : 3, tapStart.x - wr.left, tapStart.y - wr.top); lastTap = 0 }
+      else lastTap = now;
+    }
+    tapStart = null;
+  });
+  // 데스크톱: 더블클릭, Ctrl+휠, 마우스로 끌기
+  wrap.addEventListener("dblclick", e => { const wr = wrap.getBoundingClientRect(); setScale(s > 1.5 ? 1 : 3, e.clientX - wr.left, e.clientY - wr.top) });
+  wrap.addEventListener("wheel", e => { if (!e.ctrlKey) return; e.preventDefault(); const wr = wrap.getBoundingClientRect(); setScale(s * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX - wr.left, e.clientY - wr.top) }, {passive: false});
+  let drag = null;
+  wrap.addEventListener("mousedown", e => { drag = {x: e.clientX, y: e.clientY, l: wrap.scrollLeft, t: wrap.scrollTop}; wrap.classList.add("grab") });
+  addEventListener("mousemove", viewer._mm = e => { if (drag) { wrap.scrollLeft = drag.l - (e.clientX - drag.x); wrap.scrollTop = drag.t - (e.clientY - drag.y) } });
+  addEventListener("mouseup", viewer._mu = () => { drag = null; wrap.classList.remove("grab") });
+  $("vIn").onclick = () => setScale(s * 1.6);
+  $("vOut").onclick = () => setScale(s / 1.6);
+  $("vClose").onclick = closeViewer;
 }
-function closeViewer(){ if (viewer) { viewer.remove(); viewer = null } }
+function closeViewer() {
+  if (!viewer) return;
+  removeEventListener("resize", viewer._resize); removeEventListener("mousemove", viewer._mm); removeEventListener("mouseup", viewer._mu);
+  viewer.remove(); viewer = null;
+}
 
 // ===== 버튼 안내(코치마크) =====
 let coach = null;
@@ -215,7 +271,7 @@ const COACH = [
   {sel:"#bHome", t:"문제 목록", s:"다른 문제 고르기", shape:"circle", place:"below", align:"left", dy:14},
   {sel:"#bAns", t:"정답 제출", s:"진실을 알아냈다면", shape:"circle", place:"below", align:"right", dy:14},
   {sel:"#bHint", t:"힌트", s:"막힐 때 단서 보기", shape:"circle", place:"below", align:"right", dy:78},
-  {sel:"#pic", t:"사건 그림", s:"그림에도 단서가 있어요 · 누르면 크게", shape:"rect", place:"inside"},
+  {sel:"#pic", t:"사건 그림", s:"눌러서 확대 · 숨은 단서를 찾아보세요", shape:"rect", place:"inside"},
   {sel:"#bRules", t:"게임 방법", s:"답변 종류·규칙", shape:"pill", place:"above", align:"right", dy:12},
   {sel:"#qf", t:"질문하기", s:"예/아니오로 답할 수 있게", shape:"pill", place:"above", align:"left", dy:14},
 ];
