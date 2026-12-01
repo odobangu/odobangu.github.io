@@ -78,7 +78,8 @@ async function openGame(id, push = true) {
 function render() {
   if (!cur) return;
   const p = cur, pr = progOf(p.id), idx = PUZ.indexOf(p);
-  $("pic").innerHTML = picHTML(p) + (p.image_url ? '<span class="pichint">눌러서 확대 · 단서 찾기</span>' : "") + `<button class="zoom" id="bZoom" aria-label="그림 크게 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>`;
+  const isScene = p.image_url || /<img/.test(p.art || "");
+  $("pic").innerHTML = picHTML(p) + (isScene ? '<span class="pichint">눌러서 확대 · 단서 찾기</span>' : "") + `<button class="zoom" id="bZoom" aria-label="그림 크게 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>`;
   $("diff").textContent = p.diff;
   $("num").textContent = `${idx + 1} / ${PUZ.length}`;
   $("title").textContent = p.title;
@@ -210,6 +211,7 @@ function openViewer() {
     <div class="vtop"><span>두 손가락으로 확대 · 두 번 탭</span><button class="vbtn" id="vClose" aria-label="닫기">✕</button></div>
     <div class="vbar"><button class="vbtn" id="vOut" aria-label="축소">−</button><span id="vPct">100%</span><button class="vbtn" id="vIn" aria-label="확대">+</button></div>`;
   document.body.append(viewer);
+  viewer.querySelectorAll("img[data-full]").forEach(i => { i.src = i.dataset.full });
   const wrap = $("vwrap"), con = $("vcon");
   let s = 1, base = 0;
   const fit = () => { base = Math.min(wrap.clientWidth, wrap.clientHeight * 4 / 3) };
